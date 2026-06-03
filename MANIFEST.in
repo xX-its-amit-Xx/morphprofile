@@ -1,0 +1,23 @@
+# Source-distribution manifest. The wheel ships only the importable package
+# (src/morphprofile); these extra files round out the sdist for reproducibility
+# and documentation.
+
+include LICENSE
+include README.md
+include CHANGELOG.md
+include CONTRIBUTING.md
+include CODE_OF_CONDUCT.md
+include pyproject.toml
+
+# Example pipeline configs (the generated demo data under examples/data/ is not
+# shipped; regenerate it with examples/make_example_data.py).
+include examples/*.yaml
+include examples/*.py
+
+# Documentation and cookbook narrative (Markdown only).
+recursive-include docs *.md
+recursive-include cookbook *.md
+
+# Never ship caches or compiled artifacts.
+global-exclude *.py[cod]
+global-exclude __pycache__

@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.ipynb_checkpoints/
+
+# Virtual envs
+.venv/
+venv/
+env/
+
+# Pipeline / cookbook outputs (regenerated, not committed)
+outputs/
+examples/data/
+cookbook/data/
+cookbook/outputs/
+*.png
+!docs/**/*.png
+
+# Notebook executed copies
+**/*.nbconvert.ipynb
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/

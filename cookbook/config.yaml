@@ -1,0 +1,82 @@
+# ---------------------------------------------------------------------------
+# morphprofile cookbook configuration
+#
+# Used by:
+#   python cookbook/01_download_data.py   (writes input.path)
+#   python cookbook/02_run_pipeline.py    (reads this file)
+#   cookbook/cookbook.ipynb               (loads this file)
+#
+# This config points at the feature table produced by step 1 and writes every
+# figure into cookbook/outputs. All values are valid against
+# morphprofile.config.Config (pydantic v2; unknown keys are rejected). The
+# synthetic feature-table column names match these defaults, so the same config
+# drives both the real JUMP profile and the offline synthetic fallback.
+# ---------------------------------------------------------------------------
+
+input:
+  path: cookbook/data/features.parquet
+  format: auto                 # auto | csv | parquet
+  metadata_columns: null       # null => auto-detect via the `Metadata_` prefix
+  plate_column: Metadata_Plate
+  well_column: Metadata_Well
+  row_column: Metadata_Row
+  column_column: Metadata_Column
+  treatment_column: Metadata_Treatment
+  batch_column: Metadata_Batch
+  negative_control:
+    column: Metadata_Treatment
+    value: DMSO
+
+qc:
+  nan_threshold: 0.05                  # flag a feature if >5% of values are NaN
+  low_variance_threshold: 1.0e-5
+  freq_cut: 0.05                       # near-zero-variance frequency ratio
+  unique_cut: 0.01
+  position_correlation_threshold: 0.5  # |corr| with plate row/column index
+  drop_flagged: false                  # keep flagged features; QC is advisory here
+
+normalize:
+  enabled: true
+  method: mad_robustize                # robust, control-anchored, per-plate
+  groupby: Metadata_Plate              # normalize within each plate
+  use_negative_controls: true          # anchor to DMSO controls per plate
+  use_pycytominer: true                # use pycytominer if installed, else fallback
+  sphering:
+    enabled: true
+    method: zca                        # zca | pca | zca-cor | pca-cor
+    epsilon: 1.0e-6
+    fit_on_controls: true
+  feature_select:
+    enabled: true
+    operations: [variance_threshold, correlation_threshold, drop_na_columns]
+    corr_threshold: 0.9
+    na_cutoff: 0.05
+    freq_cut: 0.05
+    unique_cut: 0.01
+
+embed:
+  pca_components: 20                    # plenty for this small table
+  umap:
+    n_neighbors: 15
+    min_dist: 0.1
+    metric: euclidean
+  color_by: [treatment, batch]         # plot identical coords colored two ways
+  aggregate: false                     # embed per-cell (true => per-well means)
+  random_state: 0
+
+model:
+  target: Metadata_Treatment
+  group: Metadata_Plate                # plate-disjoint CV folds (no leakage)
+  models: [logreg, random_forest]      # lightgbm is optional; omitted by default
+  cv_folds: 3
+  shap: true
+  max_shap_samples: 300                # cap rows fed to SHAP for speed
+  class_weight: balanced
+  random_state: 0
+
+output:
+  dir: cookbook/outputs
+  figure_format: png
+  dpi: 150
+
+seed: 0

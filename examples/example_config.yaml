@@ -1,0 +1,78 @@
+# ---------------------------------------------------------------------------
+# morphprofile example pipeline configuration
+#
+# Run end-to-end with:   morphprofile run examples/example_config.yaml
+# Or step-by-step:       morphprofile qc examples/example_config.yaml
+#                        morphprofile normalize examples/example_config.yaml
+#                        morphprofile embed examples/example_config.yaml
+#                        morphprofile train examples/example_config.yaml
+#
+# Every field below shows its default; a minimal config only needs `input.path`.
+# Unknown keys are rejected, so typos fail fast.
+# ---------------------------------------------------------------------------
+
+input:
+  path: examples/data/synthetic_features.parquet
+  format: auto            # auto | csv | parquet
+  metadata_columns: null  # null => auto-detect the `Metadata_` prefix
+  plate_column: Metadata_Plate
+  well_column: Metadata_Well
+  row_column: Metadata_Row
+  column_column: Metadata_Column
+  treatment_column: Metadata_Treatment
+  batch_column: Metadata_Batch
+  negative_control:
+    column: Metadata_Treatment
+    value: DMSO
+
+qc:
+  nan_threshold: 0.05                  # flag feature if >5% missing
+  low_variance_threshold: 1.0e-5
+  freq_cut: 0.05                       # near-zero-variance ratio
+  unique_cut: 0.01
+  position_correlation_threshold: 0.5  # |corr| with row/col index
+  drop_flagged: false                  # if true, QC-flagged features are dropped
+
+normalize:
+  enabled: true
+  method: mad_robustize                # mad_robustize | standardize | spherize_only
+  groupby: Metadata_Plate              # normalize within each plate
+  use_negative_controls: true          # anchor to DMSO controls per plate
+  use_pycytominer: true                # use pycytominer backend if installed
+  sphering:
+    enabled: true
+    method: zca                        # zca | pca | zca-cor | pca-cor
+    epsilon: 1.0e-6
+    fit_on_controls: true
+  feature_select:
+    enabled: true
+    operations: [variance_threshold, correlation_threshold, drop_na_columns]
+    corr_threshold: 0.9
+    na_cutoff: 0.05
+
+embed:
+  pca_components: 50
+  umap:
+    n_neighbors: 15
+    min_dist: 0.1
+    metric: euclidean
+  color_by: [treatment, batch]
+  aggregate: false                     # embed per-cell (true => per-well means)
+  random_state: 0
+
+model:
+  target: Metadata_Treatment
+  group: Metadata_Plate                # never leak a plate across CV folds
+  models: [logreg, lightgbm]
+  cv_folds: 5
+  shap: true
+  max_shap_samples: 500
+  class_weight: balanced
+  random_state: 0
+
+output:
+  dir: outputs
+  figure_format: png
+  dpi: 150
+
+seed: 0
